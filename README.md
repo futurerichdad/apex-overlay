@@ -1,6 +1,6 @@
 # apex-overlay
 
-**An evaluation harness for multi-agent trading-signal decision systems. Scores scan-by-scan transcripts for rule violations (inverted target/stop levels, hallucinated agent convergence, out-of-bounds confidence) and confidence calibration against real outcomes.**
+**An evaluation harness for multi-agent decision systems. Scores trading-signal scan records for rule violations and confidence calibration, and separately scores tool-calling agent transcripts (Claude Code-style) for hallucinated actions, unsafe edit ordering, and pass@k.**
 
 [![tests](https://github.com/futurerichdad/apex-overlay/actions/workflows/tests.yml/badge.svg)](https://github.com/futurerichdad/apex-overlay/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -92,11 +92,26 @@ pytest tests/ -v
 
 22 tests across three files: `test_rules.py` (each rule check in isolation, including missing-data passthrough), `test_metrics.py` (aggregation and calibration bucketing), and `test_harness_cli.py` (malformed-line handling and a full subprocess run of the CLI).
 
+## Two scoring domains
+
+This harness now covers two independent transcript shapes, sharing the same design (deterministic rule checks, then batch aggregation, then a markdown report):
+
+| Domain | Rules module | CLI | Schema |
+|---|---|---|---|
+| Trading-signal scan records | `harness/rules.py` | `python -m harness.harness` | [`examples/schema.md`](examples/schema.md) |
+| Tool-calling agent transcripts (e.g. Claude Code) | `harness/tool_call_rules.py` | `python -m harness.tool_call_harness` | [`examples/tool_call_schema.md`](examples/tool_call_schema.md) |
+
+The tool-call domain checks: `edited_without_reading` (a file modified with no prior Read in the transcript), `hallucinated_write_claim` / `hallucinated_read_claim` / `hallucinated_test_claim` (the model's own text claims an action with no corresponding tool call to back it up), and `redundant_tool_calls` (the same tool called three or more times consecutively with identical input, a stuck-loop signal). It also computes **pass@k per task_id**, the standard SWE-bench-style metric for success rate across repeated attempts at the same task.
+
+```bash
+python data/generate_sample_transcripts.py --out examples/sample_transcripts.jsonl --count 200
+python -m harness.tool_call_harness --transcripts examples/sample_transcripts.jsonl --report out/tool_call_report.md
+```
+
 ## Roadmap
 
-- [ ] Adapter for ingesting Claude Code execution transcripts, scoring tool-call correctness the same way this scores trading signals
-- [ ] Pass@k scoring against a small SWE-bench-lite sample
 - [ ] Streaming mode for scoring a live JSONL log as it grows, instead of a static file
+- [ ] MCP server exposing this scoring as callable tools for Claude Code / Claude Desktop
 
 ## About
 

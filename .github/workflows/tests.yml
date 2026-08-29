@@ -14,5 +14,7 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: python data/generate_sample_scans.py --out examples/sample_scans.jsonl --count 500
+      - run: python data/generate_sample_transcripts.py --out examples/sample_transcripts.jsonl --count 200
       - run: pytest tests/ -v
       - run: python -m harness.harness --scans examples/sample_scans.jsonl --report out/report.md
+      - run: python -m harness.tool_call_harness --transcripts examples/sample_transcripts.jsonl --report out/tool_call_report.md

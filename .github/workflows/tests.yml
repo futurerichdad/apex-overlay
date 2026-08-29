@@ -1,0 +1,18 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python data/generate_sample_scans.py --out examples/sample_scans.jsonl --count 500
+      - run: pytest tests/ -v
+      - run: python -m harness.harness --scans examples/sample_scans.jsonl --report out/report.md
